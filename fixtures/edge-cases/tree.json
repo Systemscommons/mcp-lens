@@ -1,0 +1,1 @@
+{"result":{"tools":[{"name":"list_tree","description":"List descendants of a folder.","inputSchema":{"type":"object","properties":{"child":{"$ref":"#"}}}}]}}

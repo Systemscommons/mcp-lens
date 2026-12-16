@@ -1,0 +1,1 @@
+{"tools":[{"name":"docs.search","description":"Search documents by keyword and return matching titles.","inputSchema":{"type":"object","properties":{"query":{"type":"string","description":"Words to search for"}},"required":["query"],"additionalProperties":false},"outputSchema":{"type":"array","items":{"type":"string"},"maxItems":50}}]}
