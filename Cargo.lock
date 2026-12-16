@@ -359,7 +359,7 @@ dependencies = [
 
 [[package]]
 name = "mcp-lens"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "jsonschema",

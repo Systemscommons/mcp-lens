@@ -6,6 +6,12 @@
 
 During the 0.x series, security fixes target the latest source revision. Older releases do not have separate maintenance branches.
 
+GitHub vulnerability alerts, Dependabot security updates, secret scanning and
+secret push protection are enabled. CI checks the locked dependency graph
+against RustSec on pull requests, main pushes and a weekly schedule. Release
+archives include dependency notices and signed GitHub build provenance; use the
+verification command in the release notes before trusting a downloaded binary.
+
 ## Handling untrusted exports
 
 Tool names, schema values and paths can appear in reports. Review reports before sharing them or uploading them as CI artifacts. Run inspection with limited privileges and resource limits.

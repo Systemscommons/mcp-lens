@@ -50,21 +50,35 @@ Choose an archive and download `SHA256SUMS` from [GitHub Releases](https://githu
 | Linux, x64 | `x86_64-unknown-linux-gnu.tar.gz` |
 | Windows, x64 | `x86_64-pc-windows-msvc.tar.gz` |
 
-Linux builds target glibc. Archives are unsigned. Compare the SHA-256 digest with the entry for the exact filename in `SHA256SUMS` before extracting. Stop if they differ.
+See [compatibility](docs/compatibility.md) for runtime requirements and tested systems. Archives have GitHub build provenance attestations; executables do not have Apple or Windows code signatures. Compare the SHA-256 digest with the entry for the exact filename in `SHA256SUMS` before extracting. Stop if they differ.
 
-For example, on Apple Silicon, run `shasum -a 256 mcp-lens-v0.1.0-aarch64-apple-darwin.tar.gz`. After verifying the digest, extract the archive into a new directory.
+For example, on Apple Silicon, run `shasum -a 256 mcp-lens-v0.1.1-aarch64-apple-darwin.tar.gz`. After verifying the digest, extract the archive into a new directory.
 
 ```sh
 mkdir mcp-lens-bin
-tar -xzf mcp-lens-v0.1.0-aarch64-apple-darwin.tar.gz -C mcp-lens-bin
+tar -xzf mcp-lens-v0.1.1-aarch64-apple-darwin.tar.gz -C mcp-lens-bin
 ./mcp-lens-bin/mcp-lens --version
 ```
 
 On Linux use `sha256sum`. On Windows use PowerShell `Get-FileHash -Algorithm SHA256`, extract with `tar -xzf` into an empty directory and run `.\mcp-lens.exe --version` there. Move the executable to a directory on `PATH` to run it from anywhere.
 
+For cryptographic build verification, also download `provenance.json` and use
+[GitHub CLI](https://cli.github.com/) with the release's full commit SHA:
+
+```sh
+gh attestation verify mcp-lens-v0.1.1-aarch64-apple-darwin.tar.gz --repo Systemscommons/mcp-lens --bundle provenance.json --signer-workflow Systemscommons/mcp-lens/.github/workflows/ci.yml --source-digest RELEASE_COMMIT_SHA --source-ref refs/heads/main --deny-self-hosted-runners
+```
+
+The signed bundle binds each archive digest to the repository, workflow and
+commit; see [release verification](docs/development.md#publishing-a-release-maintainers).
+Keep the bundled [third-party license notices](THIRD_PARTY.md) when redistributing binaries.
+
 ### Build from source
 
-Install stable Rust and a platform linker. Cargo downloads dependencies on the first build.
+Install Rust 1.88+ and a platform linker. The checkout pins the release toolchain
+in `rust-toolchain.toml`; rustup installs it automatically. Cargo downloads
+dependencies on the first build. Use `cargo +1.88.0` explicitly to build with the
+tested minimum version. See [compatibility](docs/compatibility.md).
 
 ```sh
 git clone https://github.com/Systemscommons/mcp-lens.git
@@ -76,6 +90,8 @@ mcp-lens check fixtures/valid/search.json
 To try the CLI without installing it, use `cargo run --locked -- check fixtures/valid/search.json` in the checkout.
 
 ## Input and diagnostics
+
+To inspect your own running server, follow the [tested export walkthrough](docs/exporting.md).
 
 Pass a file or `-` for standard input. Each UTF-8 JSON document should represent one server. MCP Lens accepts a tool array, a `tools/list` result with a `tools` array, or a response containing `result.tools`. It reads the first supported array in that order. Combine pages to check for duplicate names across a paginated export.
 
