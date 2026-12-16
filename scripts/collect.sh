@@ -8,12 +8,18 @@ version=$(awk -F '"' '/^version =/ {print $2; exit}' Cargo.toml)
 out="target/release-$run"
 mkdir -p target
 mkdir "$out"
-gh run download "$run" --pattern 'release-*' --dir "$out" --merge
+gh run download "$run" --pattern 'release-*' --dir "$out/downloads"
+for asset in "$out"/downloads/release-*/*.tar.gz{,.sha256}; do
+  test -f "$asset"
+  test ! -e "$out/${asset##*/}"
+  mv "$asset" "$out/"
+done
 cd "$out"
 for host in aarch64-apple-darwin x86_64-apple-darwin aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu x86_64-pc-windows-msvc; do
   file="mcp-lens-v$version-$host.tar.gz"
   digest=$(shasum -a 256 "$file")
-  test "$digest" = "$(cat "$file.sha256")"
+  expected=$(sed 's/ \*/  /' "$file.sha256" | tr -d '\r')
+  test "$digest" = "$expected"
   echo "$digest" >> SHA256SUMS
 done
 shasum -a 256 -c SHA256SUMS
