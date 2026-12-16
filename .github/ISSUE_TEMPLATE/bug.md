@@ -2,7 +2,7 @@
 name: Bug or incorrect diagnostic
 about: Report a crash, missed check or false positive
 ---
-Remove secrets and personal data. Use the private channel in SECURITY.md for vulnerabilities.
+Remove secrets and personal data. [Report vulnerabilities privately](https://github.com/Systemscommons/mcp-lens/security/advisories/new).
 
 ## Version and platform
 

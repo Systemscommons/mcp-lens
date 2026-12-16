@@ -4,75 +4,114 @@
 
 **Inspect. Validate. Understand.**
 
-MCP Lens is an independent Systems Commons Rust CLI for inspecting Model Context Protocol tool exports. Catch broken schemas before clients load them, find ambiguous descriptions and review unusually broad capabilities in CI. Inspection runs locally without a server, credentials or model. This project has no official MCP affiliation.
+MCP Lens checks [Model Context Protocol](https://modelcontextprotocol.io/) tool definitions before they reach a client. Run it on a saved export to find broken schema references, duplicate names, ambiguous descriptions and capabilities that deserve review.
 
-## Install and try it
+This Rust CLI runs offline. It needs no credentials or running MCP server. Systems Commons maintains MCP Lens independently of the MCP project.
 
-### Prebuilt CLI
+## Quick start
 
-Download the matching archive and SHA256SUMS from [GitHub Releases](https://github.com/Systemscommons/mcp-lens/releases/latest). Choose aarch64 for Apple Silicon or Linux ARM64, x86_64 for Intel Macs, Linux x64 or Windows x64. Linux builds target glibc. Archives are unsigned.
+Save this example as `tools.json`.
 
-For example, on Apple Silicon, compare the printed digest with the archive entry in SHA256SUMS before extracting. Stop if they differ.
+```json
+{
+  "tools": [{
+    "name": "get_status",
+    "description": "Return the current service status.",
+    "inputSchema": {"type": "object", "additionalProperties": false}
+  }]
+}
+```
+
+With [MCP Lens installed](#installation), run `mcp-lens check tools.json`.
+
+```text
+Tools inspected: 1 | 0 errors | 0 warnings | 0 info | PASSED
+```
+
+Remove the `inputSchema` field and the comma before it, then repeat the command. The first tool now fails validation.
+
+```text
+ERROR ML002 Missing input schema at "/tools/0" ("get_status")
+  Tool lacks inputSchema. Declare inputSchema with type object
+Tools inspected: 1 | 1 errors | 0 warnings | 0 info | FAILED
+```
+
+## Installation
+
+### Download a binary
+
+Choose an archive and download `SHA256SUMS` from [GitHub Releases](https://github.com/Systemscommons/mcp-lens/releases).
+
+| Platform | Archive name ends in |
+| --- | --- |
+| macOS, Apple Silicon | `aarch64-apple-darwin.tar.gz` |
+| macOS, Intel | `x86_64-apple-darwin.tar.gz` |
+| Linux, ARM64 | `aarch64-unknown-linux-gnu.tar.gz` |
+| Linux, x64 | `x86_64-unknown-linux-gnu.tar.gz` |
+| Windows, x64 | `x86_64-pc-windows-msvc.tar.gz` |
+
+Linux builds target glibc. Archives are unsigned. Compare the SHA-256 digest with the entry for the exact filename in `SHA256SUMS` before extracting. Stop if they differ.
+
+For example, on Apple Silicon, run `shasum -a 256 mcp-lens-v0.1.0-aarch64-apple-darwin.tar.gz`. After verifying the digest, extract the archive into a new directory.
 
 ```sh
-shasum -a 256 mcp-lens-v0.1.0-aarch64-apple-darwin.tar.gz
 mkdir mcp-lens-bin
 tar -xzf mcp-lens-v0.1.0-aarch64-apple-darwin.tar.gz -C mcp-lens-bin
 ./mcp-lens-bin/mcp-lens --version
 ```
 
-On Linux use `sha256sum`. On Windows use PowerShell `Get-FileHash -Algorithm SHA256`, extract with `tar -xzf` into an empty directory and run `.\mcp-lens.exe --version`. Move the executable to a directory on PATH to use it from anywhere.
+On Linux use `sha256sum`. On Windows use PowerShell `Get-FileHash -Algorithm SHA256`, extract with `tar -xzf` into an empty directory and run `.\mcp-lens.exe --version` there. Move the executable to a directory on `PATH` to run it from anywhere.
 
 ### Build from source
+
+Install stable Rust and a platform linker. Cargo downloads dependencies on the first build.
 
 ```sh
 git clone https://github.com/Systemscommons/mcp-lens.git
 cd mcp-lens
-```
-
-From this checkout with stable Rust and a platform linker installed, run
-
-```sh
 cargo install --locked --path .
 mcp-lens check fixtures/valid/search.json
+```
+
+To try the CLI without installing it, use `cargo run --locked -- check fixtures/valid/search.json` in the checkout.
+
+## Input and diagnostics
+
+Pass a file or `-` for standard input. Each UTF-8 JSON document should represent one server. MCP Lens accepts a tool array, a `tools/list` result with a `tools` array, or a response containing `result.tools`. It reads the first supported array in that order. Combine pages to check for duplicate names across a paginated export.
+
+```sh
 mcp-lens check - --format json < fixtures/edge-cases/tree.json
-mcp-lens check fixtures/invalid/delete.json --strict
+mcp-lens check tools.json --strict
 ```
 
-The first build downloads dependencies. For a checkout-only run use `cargo run --locked -- check fixtures/valid/search.json`. The last install example intentionally exits 1. Its report ends with
+The [rule catalog](docs/rules.md) explains the 22 diagnostics. Text output includes suggested fixes. JSON reports contain `tools`, `errors`, `warnings`, `info`, `failed` and `findings`. Each finding includes a rule ID, severity, title, explanation, remediation, tool name when available and a JSON Pointer.
 
-```text
-ERROR ML002 Missing input schema at "/0" ("delete_all")
-  Tool lacks inputSchema. Declare inputSchema with type object
-Tools inspected: 1 | 1 errors | 2 warnings | 1 info | FAILED
-```
-
-## Input
-
-Pass a file or `-` for stdin. Supply one UTF-8 JSON document containing an array of tools, a tools/list result like this one, or a response with the array under `result.tools`.
-
-```json
-{"tools":[{"name":"get_status","description":"Return the service status.","inputSchema":{"type":"object","additionalProperties":false}}]}
-```
-
-Each export represents one server. Combine pages before checking for duplicate names. Lens reads the first supported array and ignores envelope metadata.
-
-## Checks and CI
-
-The [rule catalog](docs/rules.md) covers tool structure, naming, description quality, input and output schemas, references and capability hints. See the [architecture](docs/architecture.md) for scope and limits.
+## Use in CI
 
 ```sh
 mcp-lens check tools.json --format json --fail-on warning > report.json
 ```
 
-Keep the command's exit status when uploading the report. Exit 0 means the configured threshold passed, 1 means findings failed it and 2 means invalid input, arguments or execution failure. Diagnostics for exit 2 go to stderr.
+Preserve the command’s exit status when uploading a report. Diagnostics for exit 2 go to standard error.
 
-- Default `--format text` prints findings and totals. JSON includes tools, errors, warnings, info, failed and findings. Each finding has rule, severity, title, explanation, remediation, tool and pointer.
-- Default `--fail-on error` fails on errors. Use `--strict` or `--fail-on warning` for warnings too. Choose one. `--fail-on never` preserves counts and suppresses exit 1.
-- `--quiet` keeps totals and omits details (empty findings array in JSON). Use `--help`, `check --help` or `--version` for discovery.
+| Exit | Meaning |
+| --- | --- |
+| 0 | Inspection passed the selected threshold |
+| 1 | Findings reached the failure threshold |
+| 2 | Invalid input, arguments or execution failure |
 
-## Limits
+The default threshold is `--fail-on error`. Use either `--strict` or `--fail-on warning` to fail on warnings too. For advisory reports, `--fail-on never` preserves counts and suppresses exit 1. Add `--quiet` to keep totals and omit details. Run `mcp-lens check --help` for all options.
 
-Static wording checks can miss problems or flag safe tools. Lens cannot establish runtime safety, test server behavior or validate returned instances. It never invokes tools or fetches references. Non-fragment URI references and dynamic scope require separate review. Only draft 2020-12 is inspected. Input is capped at 4 MiB.
+## Scope
 
-See the [roadmap](ROADMAP.md), [code of conduct](CODE_OF_CONDUCT.md), [Contributing](CONTRIBUTING.md), [Development](docs/development.md), [Security](SECURITY.md) and [Changelog](CHANGELOG.md). Licensed under [Apache 2.0](LICENSE).
+MCP Lens inspects JSON Schema draft 2020-12 definitions. It never invokes tools or retrieves references. It cannot verify runtime permissions, evaluate returned instances or establish server safety. Wording checks can miss problems or flag safe tools. Input is capped at 4 MiB. See [inspection details and limits](docs/architecture.md).
+
+## Community
+
+[Report a bug or suggest a feature](https://github.com/Systemscommons/mcp-lens/issues/new/choose). For vulnerabilities, use [private reporting](SECURITY.md).
+
+- [Contributing](CONTRIBUTING.md) and [development setup](docs/development.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
+- [Roadmap](ROADMAP.md) and [changelog](CHANGELOG.md)
+
+MCP Lens is licensed under the [Apache License 2.0](LICENSE).

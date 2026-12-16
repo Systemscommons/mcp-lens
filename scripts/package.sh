@@ -13,8 +13,9 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir -p target/dist
 archive="target/dist/mcp-lens-v$version-$host.tar.gz"
-cp "target/release/$binary" LICENSE README.md CHANGELOG.md "$stage/"
-tar -czf "$archive" -C "$stage" "$binary" LICENSE README.md CHANGELOG.md
+cp "target/release/$binary" "$stage/"
+git archive HEAD LICENSE README.md CHANGELOG.md CONTRIBUTING.md ROADMAP.md SECURITY.md CODE_OF_CONDUCT.md docs fixtures | tar -xf - -C "$stage"
+tar -czf "$archive" -C "$stage" .
 mkdir "$stage/check"
 tar -xzf "$archive" -C "$stage/check"
 cli="$stage/check/$binary"
