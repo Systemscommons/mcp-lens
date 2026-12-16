@@ -1,5 +1,12 @@
 version: 2
 updates:
+  - package-ecosystem: pip
+    directory: /examples
+    schedule:
+      interval: weekly
+    groups:
+      export-example:
+        patterns: ["*"]
   - package-ecosystem: cargo
     directory: /
     schedule:
