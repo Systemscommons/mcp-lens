@@ -32,7 +32,11 @@ mcp-lens check tools.json --strict
 
 The server advertises `get_status`. A successful strict inspection exits 0.
 The SDK may supply optional fields and output schemas; the complete original
-tool definitions remain in the export. This walkthrough runs in CI.
+tool definitions remain in the export. The helper sends the listing request
+directly through the session so the SDK's high-level tool-policy filters do not
+remove definitions before inspection. The SDK still validates protocol message
+shapes; for a server with malformed tool metadata, save its original JSON
+response with a debugging client instead. This walkthrough runs in CI.
 
 ## Export your own stdio server
 

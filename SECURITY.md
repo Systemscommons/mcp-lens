@@ -8,7 +8,8 @@ During the 0.x series, security fixes target the latest source revision. Older r
 
 GitHub vulnerability alerts, Dependabot security updates, secret scanning and
 secret push protection are enabled. CI checks the locked dependency graph
-against RustSec on pull requests, main pushes and a weekly schedule. Release
+against RustSec and audits the Python example requirements (including resolved
+transitive dependencies) with pip-audit on pull requests, main pushes and a weekly schedule. Release
 archives include dependency notices and signed GitHub build provenance; use the
 verification command in the release notes before trusting a downloaded binary.
 

@@ -52,11 +52,11 @@ Choose an archive and download `SHA256SUMS` from [GitHub Releases](https://githu
 
 See [compatibility](docs/compatibility.md) for runtime requirements and tested systems. Archives have GitHub build provenance attestations; executables do not have Apple or Windows code signatures. Compare the SHA-256 digest with the entry for the exact filename in `SHA256SUMS` before extracting. Stop if they differ.
 
-For example, on Apple Silicon, run `shasum -a 256 mcp-lens-v0.1.1-aarch64-apple-darwin.tar.gz`. After verifying the digest, extract the archive into a new directory.
+For example, on Apple Silicon, run `shasum -a 256 mcp-lens-v0.1.2-aarch64-apple-darwin.tar.gz`. After verifying the digest, extract the archive into a new directory.
 
 ```sh
 mkdir mcp-lens-bin
-tar -xzf mcp-lens-v0.1.1-aarch64-apple-darwin.tar.gz -C mcp-lens-bin
+tar -xzf mcp-lens-v0.1.2-aarch64-apple-darwin.tar.gz -C mcp-lens-bin
 ./mcp-lens-bin/mcp-lens --version
 ```
 
@@ -66,7 +66,7 @@ For cryptographic build verification, also download `provenance.json` and use
 [GitHub CLI](https://cli.github.com/) with the release's full commit SHA:
 
 ```sh
-gh attestation verify mcp-lens-v0.1.1-aarch64-apple-darwin.tar.gz --repo Systemscommons/mcp-lens --bundle provenance.json --signer-workflow Systemscommons/mcp-lens/.github/workflows/ci.yml --source-digest RELEASE_COMMIT_SHA --source-ref refs/heads/main --deny-self-hosted-runners
+gh attestation verify mcp-lens-v0.1.2-aarch64-apple-darwin.tar.gz --repo Systemscommons/mcp-lens --bundle provenance.json --signer-workflow Systemscommons/mcp-lens/.github/workflows/ci.yml --source-digest RELEASE_COMMIT_SHA --source-ref refs/heads/main --deny-self-hosted-runners
 ```
 
 The signed bundle binds each archive digest to the repository, workflow and

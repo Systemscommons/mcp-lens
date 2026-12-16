@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 — 2026-12-16
+
+- Update the optional export SDK to MCP 2.3.0, resolving eight advisories in the previously pinned 1.26.0 example dependency.
+- Adapt paginated export to the SDK's `next_cursor` field and verify the full real-server walkthrough.
+- Audit Python example requirements and all resolved dependencies on PRs, main pushes and weekly, alongside RustSec checks.
+
 ## 0.1.1 — 2026-12-16
 
 - Include original third-party license notices and a checked inventory in every binary archive.

@@ -13,7 +13,7 @@ import export_tools
 class ExportTests(unittest.IsolatedAsyncioTestCase):
     async def run_export(self, pages):
         session = AsyncMock()
-        session.list_tools.side_effect = pages
+        session.send_request.side_effect = pages
 
         @asynccontextmanager
         async def transport(_server):
@@ -31,22 +31,21 @@ class ExportTests(unittest.IsolatedAsyncioTestCase):
         first = Tool(name="first", description="Read the first value.", inputSchema={"type": "object"})
         second = Tool(name="second", description="Read the second value.", inputSchema={"type": "object"})
         raw, session = await self.run_export([
-            ListToolsResult(tools=[first], nextCursor="page2"),
+            ListToolsResult(tools=[first], next_cursor="page2"),
             ListToolsResult(tools=[second]),
         ])
         self.assertEqual(json.loads(raw)["tools"], [
             first.model_dump(by_alias=True, exclude_none=True),
             second.model_dump(by_alias=True, exclude_none=True),
         ])
-        self.assertEqual([call.kwargs for call in session.list_tools.call_args_list], [
-            {"cursor": None}, {"cursor": "page2"},
-        ])
+        self.assertEqual([call.args[0].params.cursor for call in session.send_request.call_args_list],
+                         [None, "page2"])
 
     async def test_repeated_cursor_fails(self):
         with self.assertRaisesRegex(ValueError, "repeated"):
             await self.run_export([
-                ListToolsResult(tools=[], nextCursor="same"),
-                ListToolsResult(tools=[], nextCursor="same"),
+                ListToolsResult(tools=[], next_cursor="same"),
+                ListToolsResult(tools=[], next_cursor="same"),
             ])
 
     async def test_too_many_tools_fails(self):
