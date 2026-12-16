@@ -77,9 +77,22 @@ jobs:
           .venv/bin/python -m unittest discover -s examples -p 'test_*.py'
           .venv/bin/python examples/export_tools.py -- .venv/bin/python examples/demo_server.py > tools.json
           cargo run --locked -- check tools.json --strict
+  python-audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: |
+          python3 -m venv target/python-audit
+          target/python-audit/bin/python -m pip install pip-audit==2.10.1
+          target/python-audit/bin/pip-audit -r examples/requirements.txt
   attest:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [verify, minimum-rust, dependency-audit, export-example]
+    needs: [verify, minimum-rust, dependency-audit, python-audit, export-example]
     runs-on: ubuntu-24.04
     permissions:
       contents: read

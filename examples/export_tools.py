@@ -7,6 +7,7 @@ import sys
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.types import ListToolsRequest, ListToolsResult, PaginatedRequestParams
 
 
 async def export(arguments):
@@ -20,11 +21,16 @@ async def export(arguments):
                 await session.initialize()
                 cursor = None
                 while True:
-                    result = await session.list_tools(cursor=cursor)
+                    # Preserve the listing before the SDK's high-level client
+                    # applies its own policy filters to advertised tools.
+                    result = await session.send_request(
+                        ListToolsRequest(params=PaginatedRequestParams(cursor=cursor)),
+                        ListToolsResult,
+                    )
                     tools.extend(tool.model_dump(by_alias=True, exclude_none=True) for tool in result.tools)
                     if len(tools) > 4096:
                         raise ValueError("Export exceeds MCP Lens's 4096-tool limit")
-                    cursor = result.nextCursor
+                    cursor = result.next_cursor
                     if not cursor:
                         break
                     if cursor in seen:

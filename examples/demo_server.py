@@ -1,8 +1,8 @@
 """A real stdio MCP server for the export walkthrough; no external services."""
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
-mcp = FastMCP("MCP Lens walkthrough")
+mcp = MCPServer("MCP Lens walkthrough")
 
 
 @mcp.tool()
