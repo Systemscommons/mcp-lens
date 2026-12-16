@@ -13,7 +13,8 @@ installed toolchain. Packaging fails if any dependency has no license text.
 `scripts/verify_archive.py` checks the inventory and the archive before release.
 For upstream crate packages that omit their workspace license files, reviewed
 overrides in `licenses/` retain the texts from the exact upstream VCS commit.
-For source builds, Cargo retrieves dependency source packages with their licenses.
+For source builds, Cargo retrieves the upstream dependency packages; retain the
+reviewed overrides as well when redistributing source that needs those notices.
 
 Do not remove upstream copyright notices or substitute this project's license
 for a dependency's license. Changing a dependency requires reviewing its license

@@ -13,6 +13,7 @@ permissions:
   contents: read
 jobs:
   verify:
+    if: github.event_name != 'schedule'
     strategy:
       fail-fast: false
       matrix:
@@ -44,6 +45,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   minimum-rust:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -60,6 +62,7 @@ jobs:
       - run: cargo install cargo-audit --version 0.23.0 --locked
       - run: cargo audit --deny warnings
   export-example:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -90,9 +93,10 @@ jobs:
           path: archives
       - name: Attest the five verified platform archives
         id: provenance
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        uses: actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d # v4.2.1
         with:
           subject-path: archives/*.tar.gz
+          create-storage-record: false
       - name: Preserve the signed verification bundle
         env:
           BUNDLE_PATH: ${{ steps.provenance.outputs.bundle-path }}

@@ -79,6 +79,20 @@ class ReleaseTools(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "No license texts"):
                     notices.generate(directory / "stage")
 
+    def test_notice_override_rejects_an_unexpected_upstream_revision(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            (directory / ".cargo_vcs_info.json").write_text(json.dumps({"git": {"sha1": "wrong"}}))
+            metadata = {
+                "resolve": {"root": "root"},
+                "packages": [{"id": "dep", "name": "jsonschema-graph", "version": "0.66.1",
+                              "manifest_path": str(directory / "Cargo.toml"), "license": "MIT",
+                              "repository": "https://github.com/Stranger6667/jsonschema"}],
+            }
+            with patch.object(notices, "command", side_effect=[json.dumps(metadata), "rustc test"]):
+                with self.assertRaisesRegex(RuntimeError, "Stale notice override"):
+                    notices.generate(directory / "stage")
+
 
 if __name__ == "__main__":
     unittest.main()
