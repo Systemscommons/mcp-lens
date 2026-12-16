@@ -1,12 +1,15 @@
 # MCP Lens roadmap
 
-## 0.1
-Local inspection of tool exports, structured diagnostics, CI thresholds and native release archives.
+## Available in 0.1
 
-## Next maintenance priorities
-Reproduce false positives from sanitized exports, improve schema coverage, and keep the JSON report and rule IDs stable. Add regression tests before changing a diagnostic.
+Inspect a tool export offline, review structured diagnostics and set failure thresholds in CI. The [quick start](README.md#quick-start) demonstrates the workflow.
 
-## Exploring
-Consider package registries, editor integration and richer cross-server diagnostics when users demonstrate a need. Network access will remain outside the static inspection path.
+## Maintenance priorities
 
-Use the feature issue template to describe a workflow and a minimal example. These priorities carry no delivery dates.
+The next updates focus on reducing false positives, improving schema coverage and preserving rule IDs and JSON report compatibility. Reproducible examples of missed or incorrect diagnostics help prioritize this work.
+
+## Ideas under consideration
+
+Package registries, editor integration and cross-server diagnostics are possibilities. Static inspection will continue to work offline.
+
+[Suggest a feature](https://github.com/Systemscommons/mcp-lens/issues/new/choose) with a concrete workflow and a small example. The roadmap describes priorities without committing to delivery dates.

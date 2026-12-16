@@ -1,10 +1,12 @@
-# Diagnostics
+# Diagnostic reference
+
+Use the ID in a text or JSON report to find a suggested fix. Errors fail the default check. Warnings also fail in strict mode. Informational findings never affect the exit status.
 
 ID | Severity | Check | Suggested action
 ---|---|---|---
 ML001 | ERROR | Invalid tool field | Use the indicated JSON type
 ML002 | ERROR | Missing input schema | Declare inputSchema with type object
-ML003 | ERROR | Invalid schema root | Use an object schema and specify type object for inputs
+ML003 | ERROR | Invalid schema root | Use a JSON object for each schema and set `"type": "object"` on inputs
 ML004 | ERROR | Invalid JSON Schema | Correct the keyword according to draft 2020-12
 ML005 | ERROR | Unsupported dialect | Supply a 2020-12 export for inspection
 ML006 | ERROR | Unresolved local reference | Point to a schema in this document
@@ -31,6 +33,6 @@ ML010 checks 1–128 ASCII letters, digits, dot, underscore and hyphen. ML011 co
 
 ML101 checks fewer than five normalized characters, absent text, name repetition and a short generic phrase list. ML102 starts above 2000 characters. ML103 ignores punctuation, case and whitespace. These English-oriented checks cannot evaluate semantic equivalence.
 
-ML202 is advisory because required keys can be supplied without a properties declaration. ML204 looks for direct references to root $defs. ML205 triggers at depth 12 or above eight alternatives. ML206 checks explicit array types without maxItems.
+ML202 is advisory because required keys can be supplied without a `properties` declaration. ML204 looks for direct references to root `$defs`. ML205 triggers at depth 12 or above eight alternatives. ML206 checks explicit array types without `maxItems`.
 
 ML301 matches phrases such as “any file”, “execute shell” and “dump secrets” in names or descriptions. ML302 looks for destructive words without confirmation or recovery terms. Negation, synonyms and actual authorization are outside these checks. Review the server implementation before trusting any capability.
