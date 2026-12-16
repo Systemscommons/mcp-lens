@@ -19,3 +19,13 @@ jobs:
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo test --locked --all-features
       - run: cargo build --locked --release
+      - name: Package and smoke-test extracted binary
+        shell: bash
+        run: bash scripts/package.sh
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: release-${{ matrix.os }}
+          path: target/dist/*
+          if-no-files-found: error
+          retention-days: 14

@@ -12,4 +12,9 @@ target/release/mcp-lens check fixtures/valid/search.json --strict
 
 On Windows use target/release/mcp-lens.exe. Integration tests exercise the built executable through pipes and files. Keep fixtures synthetic and review Cargo.lock changes with the associated manifest change.
 
-Before tagging v0.1.0, confirm the repository namespace and private reporting channel. Verify GitHub runner availability and green CI on Linux and macOS (x86_64 and ARM64) and Windows x86_64. Smoke-test native artifacts with the fixtures. Update the changelog, obtain release approval, tag the verified revision and package each binary with LICENSE, README and SHA-256 checksums. CI only builds and tests.
+## Release procedure
+
+1. Update Cargo.toml, Cargo.lock, README examples and CHANGELOG.md together. Run `bash scripts/package.sh` after the release build on a supported host. It checks the extracted executable on valid, recursive and invalid inputs.
+2. Push through the protected main workflow. Check all five jobs on the intended commit. CI uploads archives and individual checksums for 14 days. Pull requests cannot publish releases.
+3. On a clean checkout of that commit, run `bash scripts/collect.sh RUN_ID` with GitHub CLI authenticated. It requires a successful main push and verifies one archive per target in a fresh directory.
+4. Review the archives and release notes. With publication approval, use the exact verified SHA as the GitHub release target. Attach all five tar.gz files and SHA256SUMS. Download the published files and verify checksums and tag again.

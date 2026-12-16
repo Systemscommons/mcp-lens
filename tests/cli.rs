@@ -190,3 +190,126 @@ fn review_hints() {
         assert!(result.contains(&id.into()), "{id}")
     }
 }
+
+#[test]
+fn patterns_and_pattern_properties() {
+    for (schema, path) in [
+        (json!({"type":"object","pattern":"["}), "/pattern"),
+        (
+            json!({"type":"object","patternProperties":{"a/[":true}}),
+            "/patternProperties/a~1[",
+        ),
+    ] {
+        let mut t = tool();
+        t["inputSchema"] = schema;
+        let r: Value =
+            serde_json::from_str(&run(&json!([t]).to_string(), &["--format", "json"], 1)).unwrap();
+        assert_eq!(r["findings"][0]["rule"], "ML004");
+        assert_eq!(r["findings"][0]["pointer"], format!("/0/inputSchema{path}"));
+    }
+    assert!(schema(json!({"type":"object","patternProperties":{"^(?=abc)":true}})).is_empty());
+}
+#[test]
+fn resources_and_cycles() {
+    let mut s = json!({"type":"object","$defs":{"child":{"$id":"urn:test:child","$anchor":"inside","$defs":{"leaf":true},"allOf":[{"$ref":"#/$defs/leaf"},{"$ref":"#inside"},{"$ref":"#"}]}},"$ref":"#/$defs/child"});
+    assert!(schema(s.clone()).is_empty());
+    for r in ["#/missing", "#inside", "#/$defs/leaf"] {
+        s["$ref"] = json!(r);
+        assert!(schema(s.clone()).contains(&"ML006".into()));
+    }
+    s["$ref"] = json!("#");
+    s["$defs"]["child"]["$ref"] = json!("#/$defs/child");
+    assert!(schema(s).contains(&"ML006".into()));
+}
+#[test]
+fn fragment_encoding() {
+    assert!(
+        schema(json!({"type":"object","$defs":{"é /":true},"$ref":"#/$defs/%C3%A9%20~1"}))
+            .is_empty()
+    );
+    for r in ["#/%6Dissing", "#/%ff", "#/%zz"] {
+        assert!(schema(json!({"type":"object","$ref":r})).contains(&"ML006".into()))
+    }
+}
+#[test]
+fn malformed_and_oversized_input() {
+    for d in [
+        "[] []",
+        "[NaN]",
+        &"[".repeat(160),
+        &" ".repeat(4194305),
+        &json!(vec![true; 4097]).to_string(),
+        &json!(vec![json!({"name":"bad name"}); 3600]).to_string(),
+    ] {
+        run(d, &[], 2);
+    }
+    assert!(schema(json!({"type":"object","pattern":"a".repeat(4097)})).contains(&"ML008".into()));
+}
+#[test]
+fn unicode_and_field_types() {
+    for x in [
+        json!(false),
+        json!({"name":null}),
+        json!({"name":"a","description":42}),
+    ] {
+        assert!(ids(json!([x])).contains(&"ML001".into()));
+    }
+    let mut t = tool();
+    t["name"] = json!("検索");
+    t["description"] = json!("文書を検索します");
+    assert_eq!(ids(json!([t])), ["ML010"]);
+}
+#[test]
+fn security_rules() {
+    let result =
+        ids(serde_json::from_str(include_str!("../fixtures/invalid/delete.json")).unwrap());
+    assert_eq!(result, ["ML101", "ML301", "ML302", "ML002"]);
+}
+#[test]
+fn long_description() {
+    let mut t = tool();
+    t["description"] = json!("x".repeat(2001));
+    assert_eq!(ids(json!([t])), ["ML102"]);
+}
+#[test]
+fn stable_machine_report() {
+    let data = r#"{"result":{"tools":[{"name":"search","inputSchema":{"type":"object","properties":{"a/b~":{}}}}]}}"#;
+    let args = ["--format", "json", "--strict"];
+    let raw = run(data, &args, 1);
+    assert_eq!(raw, run(data, &args, 1));
+    let r: Value = serde_json::from_str(&raw).unwrap();
+    assert_eq!(
+        r["findings"][1]["pointer"],
+        "/result/tools/0/inputSchema/properties/a~1b~0"
+    );
+    for f in r["findings"].as_array().unwrap() {
+        for k in [
+            "rule",
+            "severity",
+            "title",
+            "explanation",
+            "remediation",
+            "tool",
+            "pointer",
+        ] {
+            assert!(f[k].is_string())
+        }
+    }
+}
+#[test]
+fn scoped_filesystem_tools() {
+    // Adapted from modelcontextprotocol/servers src/filesystem/server.ts.
+    for (name, description) in [
+        (
+            "list_directory",
+            "List entries directly inside a path within allowed directories.",
+        ),
+        (
+            "get_file_info",
+            "Read metadata for a file inside allowed directories.",
+        ),
+    ] {
+        let t = json!({"name":name,"description":description,"inputSchema":{"type":"object","properties":{"path":{"type":"string","description":"Path within an allowed directory"}},"required":["path"]},"outputSchema":{"type":"object","properties":{"content":{"type":"string"}}}});
+        run(&json!([t]).to_string(), &["--strict"], 0);
+    }
+}

@@ -52,6 +52,27 @@ fn walk<'a>(
     }
     Ok(())
 }
+// Resolve fragment-only references in the nearest resource, without expanding cycles.
+fn resource<'a>(path: &'a str, roots: &HashSet<&str>) -> &'a str {
+    let mut prefix = path;
+    while !prefix.is_empty() && !roots.contains(prefix) {
+        prefix = prefix.rsplit_once('/').map_or("", |(parent, _)| parent);
+    }
+    prefix
+}
+
+fn pattern(c: &mut Check, path: &str, expression: &str) {
+    if expression.len() > 4096 {
+        c.add(8, path, "Pattern exceeds 4096 bytes");
+    } else if regress::Regex::with_flags(expression, "u").is_err() {
+        c.add(
+            4,
+            path,
+            "Pattern failed ECMAScript Unicode syntax validation",
+        );
+    }
+}
+
 pub fn inspect(c: &mut Check, s: &Value, key: &str) {
     let base = format!("/{key}");
     if !s.is_object() || key == "inputSchema" && s["type"] != "object" {
@@ -71,9 +92,11 @@ pub fn inspect(c: &mut Check, s: &Value, key: &str) {
     }
     let mut targets = HashSet::new();
     let mut refs = HashSet::new();
-    let scoped = nodes
+    let roots: HashSet<&str> = nodes
         .iter()
-        .any(|(p, v, _)| !p.is_empty() && v.get("$id").is_some());
+        .filter(|(p, v, _)| !p.is_empty() && v.get("$id").is_some())
+        .map(|(p, _, _)| p.as_str())
+        .collect();
     for (p, v, _) in &nodes {
         if let Some(d) = v.get("$schema")
             && !matches!(
@@ -94,7 +117,7 @@ pub fn inspect(c: &mut Check, s: &Value, key: &str) {
         targets.insert(format!("#{p}"));
         for k in ["$anchor", "$dynamicAnchor"] {
             if let Some(a) = v[k].as_str() {
-                targets.insert(format!("#{a}"));
+                targets.insert(format!("{}#{a}", resource(p, &roots)));
             }
         }
     }
@@ -113,22 +136,55 @@ pub fn inspect(c: &mut Check, s: &Value, key: &str) {
     }
     for (p, v, depth) in &nodes {
         let loc = format!("{base}{p}");
+        if let Some(expr) = v["pattern"].as_str() {
+            pattern(c, &format!("{loc}/pattern"), expr);
+        }
+        if let Some(map) = v["patternProperties"].as_object() {
+            for expr in map.keys() {
+                pattern(
+                    c,
+                    &format!("{loc}/patternProperties/{}", escape(expr)),
+                    expr,
+                );
+            }
+        }
         for k in ["$ref", "$dynamicRef"] {
             if let Some(r) = v[k].as_str() {
-                if scoped || !r.starts_with('#') || r.contains('%') {
-                    c.add(
-                        7,
-                        &format!("{loc}/{k}"),
-                        "External, encoded or resource-scoped reference left unresolved",
-                    )
-                } else if !targets.contains(r) {
+                let at = format!("{loc}/{k}");
+                refs.insert(r);
+                let Some(fragment) = r.strip_prefix('#') else {
+                    if r.is_empty() {
+                        continue;
+                    }
+                    c.add(7, &at, "Non-fragment URI left unresolved");
+                    continue;
+                };
+                if fragment.split('%').skip(1).any(|s| {
+                    !s.as_bytes()
+                        .get(..2)
+                        .is_some_and(|pair| pair.iter().all(u8::is_ascii_hexdigit))
+                }) {
+                    c.add(6, &at, "Malformed percent escape");
+                    continue;
+                }
+                let Ok(decoded) = percent_encoding::percent_decode_str(fragment).decode_utf8()
+                else {
+                    c.add(6, &at, "Fragment is not UTF-8");
+                    continue;
+                };
+                let root = resource(p, &roots);
+                let target = if decoded.is_empty() || decoded.starts_with('/') {
+                    format!("#{root}{decoded}")
+                } else {
+                    format!("{root}#{decoded}")
+                };
+                if !targets.contains(&target) {
                     c.add(
                         6,
-                        &format!("{loc}/{k}"),
-                        "No matching local schema pointer or anchor",
-                    )
+                        &at,
+                        "No matching pointer or anchor in this schema resource",
+                    );
                 }
-                refs.insert(r);
             }
         }
         if let Some(props) = v["properties"].as_object() {
@@ -183,13 +239,18 @@ pub fn inspect(c: &mut Check, s: &Value, key: &str) {
             c.add(206, &loc, "No explicit array size bound")
         }
     }
-    if !scoped
+    if roots.is_empty()
         && refs.iter().all(|r| r.starts_with("#/") && !r.contains('%'))
         && let Some(defs) = s["$defs"].as_object()
     {
         for n in defs.keys() {
             let ptr = format!("/$defs/{}", escape(n));
-            if !refs.iter().any(|r| r[1..].starts_with(&ptr)) {
+            if !refs.iter().any(|r| {
+                r[1..] == ptr
+                    || r[1..]
+                        .strip_prefix(&ptr)
+                        .is_some_and(|rest| rest.starts_with('/'))
+            }) {
                 c.add(
                     204,
                     &format!("{base}{ptr}"),

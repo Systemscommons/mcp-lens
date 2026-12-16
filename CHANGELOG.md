@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased — 0.1.0
+## 0.1.0 — 2026-12-16
 
 - Inspect local tool arrays and tools/list exports from disk or stdin.
 - Check MCP tool metadata, draft 2020-12 schemas and local references.
 - Report quality and capability hints in text or JSON with configurable CI thresholds.
+- Check ECMAScript patterns and resolve percent-encoded fragments within nested schema resources.
+- Provide smoke-tested native archives for Linux and macOS on x64 and ARM64, plus Windows x64.
