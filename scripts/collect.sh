@@ -14,6 +14,11 @@ for asset in "$out"/downloads/release-*/*.tar.gz{,.sha256}; do
   test ! -e "$out/${asset##*/}"
   mv "$asset" "$out/"
 done
+gh run download "$run" --name build-provenance --dir "$out"
+for archive in "$out"/*.tar.gz; do
+  python3 scripts/verify_archive.py "$archive"
+  gh attestation verify "$archive" --repo Systemscommons/mcp-lens --bundle "$out/provenance.json" --signer-workflow Systemscommons/mcp-lens/.github/workflows/ci.yml --source-digest "$sha" --source-ref refs/heads/main --deny-self-hosted-runners
+done
 cd "$out"
 for host in aarch64-apple-darwin x86_64-apple-darwin aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu x86_64-pc-windows-msvc; do
   file="mcp-lens-v$version-$host.tar.gz"

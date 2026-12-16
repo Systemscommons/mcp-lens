@@ -1,0 +1,2 @@
+# Only needed to obtain an export; the Rust inspector remains dependency-free at runtime.
+mcp==1.26.0
