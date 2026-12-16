@@ -11,6 +11,8 @@ dependencies, so it may include software absent from a particular executable.
 `scripts/notices.py` generates this material from locked Cargo metadata and the
 installed toolchain. Packaging fails if any dependency has no license text.
 `scripts/verify_archive.py` checks the inventory and the archive before release.
+For upstream crate packages that omit their workspace license files, reviewed
+overrides in `licenses/` retain the texts from the exact upstream VCS commit.
 For source builds, Cargo retrieves dependency source packages with their licenses.
 
 Do not remove upstream copyright notices or substitute this project's license

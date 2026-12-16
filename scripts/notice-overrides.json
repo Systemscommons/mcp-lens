@@ -1,0 +1,44 @@
+{
+  "jsonschema-graph@0.66.1": {
+    "repository": "https://github.com/Stranger6667/jsonschema",
+    "revision": "0399b89fe0145d6be90492f513d6319b44d479bf",
+    "license": "MIT",
+    "file": "../licenses/jsonschema-LICENSE",
+    "source": "https://github.com/Stranger6667/jsonschema/blob/0399b89fe0145d6be90492f513d6319b44d479bf/LICENSE"
+  },
+  "jsonschema-regex@0.66.1": {
+    "repository": "https://github.com/Stranger6667/jsonschema",
+    "revision": "0399b89fe0145d6be90492f513d6319b44d479bf",
+    "license": "MIT",
+    "file": "../licenses/jsonschema-LICENSE",
+    "source": "https://github.com/Stranger6667/jsonschema/blob/0399b89fe0145d6be90492f513d6319b44d479bf/LICENSE"
+  },
+  "jsonschema-value@0.66.1": {
+    "repository": "https://github.com/Stranger6667/jsonschema",
+    "revision": "0399b89fe0145d6be90492f513d6319b44d479bf",
+    "license": "MIT",
+    "file": "../licenses/jsonschema-LICENSE",
+    "source": "https://github.com/Stranger6667/jsonschema/blob/0399b89fe0145d6be90492f513d6319b44d479bf/LICENSE"
+  },
+  "r-efi@7.2.0": {
+    "repository": "https://github.com/r-efi/r-efi",
+    "revision": "c0371abfefa6e779867c378f62f750747e320ca9",
+    "license": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+    "crate_file": "AUTHORS",
+    "source": "https://github.com/r-efi/r-efi/blob/c0371abfefa6e779867c378f62f750747e320ca9/AUTHORS"
+  },
+  "uuid-simd@0.8.0": {
+    "repository": "https://github.com/Nugine/simd",
+    "revision": "d74c030d9dc4f3cae02146d1f497ff62726ef09a",
+    "license": "MIT",
+    "file": "../licenses/simd-LICENSE",
+    "source": "https://github.com/Nugine/simd/blob/d74c030d9dc4f3cae02146d1f497ff62726ef09a/LICENSE"
+  },
+  "vsimd@0.8.0": {
+    "repository": "https://github.com/Nugine/simd",
+    "revision": "d74c030d9dc4f3cae02146d1f497ff62726ef09a",
+    "license": "MIT",
+    "file": "../licenses/simd-LICENSE",
+    "source": "https://github.com/Nugine/simd/blob/d74c030d9dc4f3cae02146d1f497ff62726ef09a/LICENSE"
+  }
+}

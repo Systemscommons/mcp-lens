@@ -14,6 +14,7 @@ def command(*args):
 
 def generate(stage):
     metadata = json.loads(command("cargo", "metadata", "--locked", "--format-version", "1"))
+    overrides = json.loads((Path(__file__).parent / "notice-overrides.json").read_text(encoding="utf-8"))
     root = metadata["resolve"]["root"]
     inventory = {"rustc": command("rustc", "--version"), "packages": [], "files": {}}
 
@@ -39,8 +40,17 @@ def generate(stage):
         }
         if package.get("license_file"):
             notices.add(directory / package["license_file"])
+        override = overrides.get(f"{package['name']}@{package['version']}")
+        if not notices and override:
+            vcs = json.loads((directory / ".cargo_vcs_info.json").read_text(encoding="utf-8"))
+            if (package["repository"] != override["repository"] or package["license"] != override["license"]
+                    or vcs["git"]["sha1"] != override["revision"]):
+                raise RuntimeError(f"Stale notice override for {package['name']} {package['version']}")
+            if "crate_file" in override:
+                notices.add(directory / override["crate_file"])
         if not notices:
-            raise RuntimeError(f"No license texts for {package['name']} {package['version']}")
+            if not override:
+                raise RuntimeError(f"No license texts for {package['name']} {package['version']}")
         prefix = f"third-party/crates/{package['name']}-{package['version']}"
         record = {
             "name": package["name"], "version": package["version"],
@@ -50,6 +60,13 @@ def generate(stage):
             relative = f"{prefix}/{source.relative_to(directory).as_posix()}"
             copy(source, relative)
             record["notices"].append(relative)
+        if not notices:
+            source = Path(__file__).parent / override["file"]
+            relative = f"{prefix}/LICENSE.upstream"
+            copy(source, relative)
+            record["notices"].append(relative)
+        if override:
+            record["notice_source"] = override["source"]
         inventory["packages"].append(record)
         lines += [f"## {record['name']} {record['version']}", "", f"License: {record['license']}", ""]
         lines += [f"- [{p.rsplit('/', 1)[-1]}]({p})" for p in record["notices"]]
